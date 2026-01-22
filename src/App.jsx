@@ -58,9 +58,37 @@ const COLORS = [
   '#5DADE2', '#58D68D', '#F1948A', '#85C1E9', '#F4D03F'
 ]
 
+const DIFFICULTIES = {
+  easy: {
+    name: 'Easy',
+    icon: '😊',
+    gridSize: 4,
+    timeLimit: 90,
+    color: '#58D68D',
+    description: '4x4 Grid • 90 seconds'
+  },
+  medium: {
+    name: 'Medium',
+    icon: '😎',
+    gridSize: 5,
+    timeLimit: 60,
+    color: '#F7DC6F',
+    description: '5x5 Grid • 60 seconds'
+  },
+  hard: {
+    name: 'Hard',
+    icon: '🔥',
+    gridSize: 6,
+    timeLimit: 45,
+    color: '#EC7063',
+    description: '6x6 Grid • 45 seconds'
+  }
+}
+
 function App() {
   const [gameStarted, setGameStarted] = useState(false)
   const [selectedCategory, setSelectedCategory] = useState(null)
+  const [selectedDifficulty, setSelectedDifficulty] = useState(null)
   const [round, setRound] = useState(1)
   const [score, setScore] = useState(0)
   const [timeLeft, setTimeLeft] = useState(60)
@@ -99,15 +127,15 @@ function App() {
 
   // Initialize board
   useEffect(() => {
-    if (gameStarted && selectedCategory) {
+    if (gameStarted && selectedCategory && selectedDifficulty) {
       setBoard(generateBoard())
       setMatched(new Set())
       setSelected([])
-      setTimeLeft(60)
+      setTimeLeft(DIFFICULTIES[selectedDifficulty].timeLimit)
       setGameActive(true)
       setCelebration(false)
     }
-  }, [round, generateBoard, gameStarted, selectedCategory])
+  }, [round, generateBoard, gameStarted, selectedCategory, selectedDifficulty])
 
   // Timer
   useEffect(() => {
@@ -166,27 +194,38 @@ function App() {
   }
 
   const nextRound = () => {
+    if (!selectedDifficulty) return
+    
     setRound(prev => prev + 1)
-    setGridSize(prev => Math.min(prev + (prev % 2 === 0 ? 0 : 1), 6))
+    // Increase difficulty slightly each round within the selected difficulty level
+    const baseSize = DIFFICULTIES[selectedDifficulty].gridSize
+    const maxSize = selectedDifficulty === 'easy' ? 5 : selectedDifficulty === 'medium' ? 6 : 6
+    setGridSize(prev => {
+      const newSize = Math.min(prev + (round % 2 === 0 ? 1 : 0), maxSize)
+      return newSize >= baseSize ? newSize : baseSize
+    })
     setScore(prev => prev + timeLeft * 2)
+    setTimeLeft(DIFFICULTIES[selectedDifficulty].timeLimit)
     setCelebration(false)
   }
 
   const resetGame = () => {
     setGameStarted(false)
     setSelectedCategory(null)
+    setSelectedDifficulty(null)
     setRound(1)
     setScore(0)
     setGridSize(4)
     setGameActive(true)
   }
 
-  const startGame = (category) => {
+  const startGame = (category, difficulty) => {
     setSelectedCategory(category)
+    setSelectedDifficulty(difficulty)
     setGameStarted(true)
     setRound(1)
     setScore(0)
-    setGridSize(4)
+    setGridSize(DIFFICULTIES[difficulty].gridSize)
   }
 
   const renderItem = (item, color) => {
@@ -203,24 +242,60 @@ function App() {
       <div className="start-screen">
         <div className="start-container">
           <h1 className="start-title">✨ Unlimited Puzzle Game ✨</h1>
-          <p className="start-subtitle">Choose a category to begin!</p>
+          <p className="start-subtitle">Choose a category and difficulty to begin!</p>
           
-          <div className="categories-grid">
-            {Object.entries(CATEGORIES).map(([key, category]) => (
-              <button
-                key={key}
-                className="category-card"
-                onClick={() => startGame(key)}
-                style={{ 
-                  background: `linear-gradient(135deg, ${category.color} 0%, ${category.color}dd 100%)`,
-                  '--category-color': category.color
-                }}
-              >
-                <div className="category-icon">{category.icon}</div>
-                <div className="category-name">{category.name}</div>
-              </button>
-            ))}
+          <div className="selection-section">
+            <h2 className="section-title">Choose Category</h2>
+            <div className="categories-grid">
+              {Object.entries(CATEGORIES).map(([key, category]) => (
+                <button
+                  key={key}
+                  className={`category-card ${selectedCategory === key ? 'selected' : ''}`}
+                  onClick={() => setSelectedCategory(key)}
+                  style={{ 
+                    background: `linear-gradient(135deg, ${category.color} 0%, ${category.color}dd 100%)`,
+                    '--category-color': category.color
+                  }}
+                >
+                  <div className="category-icon">{category.icon}</div>
+                  <div className="category-name">{category.name}</div>
+                </button>
+              ))}
+            </div>
           </div>
+
+          <div className="selection-section">
+            <h2 className="section-title">Choose Difficulty</h2>
+            <div className="difficulties-grid">
+              {Object.entries(DIFFICULTIES).map(([key, difficulty]) => (
+                <button
+                  key={key}
+                  className={`difficulty-card ${selectedDifficulty === key ? 'selected' : ''}`}
+                  onClick={() => setSelectedDifficulty(key)}
+                  style={{ 
+                    background: `linear-gradient(135deg, ${difficulty.color} 0%, ${difficulty.color}dd 100%)`,
+                    '--difficulty-color': difficulty.color
+                  }}
+                >
+                  <div className="difficulty-icon">{difficulty.icon}</div>
+                  <div className="difficulty-name">{difficulty.name}</div>
+                  <div className="difficulty-description">{difficulty.description}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button
+            className={`start-game-btn ${selectedCategory && selectedDifficulty ? 'enabled' : 'disabled'}`}
+            onClick={() => {
+              if (selectedCategory && selectedDifficulty) {
+                startGame(selectedCategory, selectedDifficulty)
+              }
+            }}
+            disabled={!selectedCategory || !selectedDifficulty}
+          >
+            {selectedCategory && selectedDifficulty ? '🎮 Start Game!' : 'Select Category & Difficulty'}
+          </button>
         </div>
       </div>
     )
@@ -232,6 +307,16 @@ function App() {
         <h1 className="title">
           {CATEGORIES[selectedCategory]?.icon} {CATEGORIES[selectedCategory]?.name} Puzzle
         </h1>
+        {selectedDifficulty && (
+          <div 
+            className="difficulty-badge"
+            style={{ 
+              background: `linear-gradient(135deg, ${DIFFICULTIES[selectedDifficulty]?.color} 0%, ${DIFFICULTIES[selectedDifficulty]?.color}dd 100%)`
+            }}
+          >
+            {DIFFICULTIES[selectedDifficulty]?.icon} {DIFFICULTIES[selectedDifficulty]?.name}
+          </div>
+        )}
         <div className="stats">
           <div className="stat-item">
             <span className="stat-label">Round</span>
