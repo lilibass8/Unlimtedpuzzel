@@ -98,6 +98,7 @@ function App() {
   const [gameActive, setGameActive] = useState(true)
   const [celebration, setCelebration] = useState(false)
   const [gridSize, setGridSize] = useState(4)
+  const [matchFound, setMatchFound] = useState([])
 
   // Generate board with pairs
   const generateBoard = useCallback(() => {
@@ -160,6 +161,7 @@ function App() {
       const [first, second] = selected
       if (board[first].item === board[second].item) {
         // Match found!
+        setMatchFound([first, second])
         setMatched(prev => {
           const newMatched = new Set([...prev, first, second])
           // Check if all matched
@@ -176,6 +178,11 @@ function App() {
         })
         setScore(prev => prev + 10)
         setSelected([])
+        
+        // Clear match found indicator after animation
+        setTimeout(() => {
+          setMatchFound([])
+        }, 1500)
       } else {
         // No match
         setTimeout(() => {
@@ -340,12 +347,13 @@ function App() {
         {board.map((tile, index) => {
           const isSelected = selected.includes(index)
           const isMatched = matched.has(index)
+          const isMatchFound = matchFound.includes(index)
           const isFlipped = isSelected || isMatched
           
           return (
             <div
               key={index}
-              className={`tile ${isFlipped ? 'flipped' : ''} ${isMatched ? 'matched' : ''} ${isSelected ? 'selected' : ''}`}
+              className={`tile ${isFlipped ? 'flipped' : ''} ${isMatched ? 'matched' : ''} ${isSelected ? 'selected' : ''} ${isMatchFound ? 'match-found' : ''}`}
               onClick={() => handleTileClick(index)}
             >
               <div className="tile-front">
@@ -353,6 +361,11 @@ function App() {
               </div>
               <div className="tile-back">
                 {renderItem(tile.item, tile.color)}
+                {isMatchFound && (
+                  <div className="match-indicator">
+                    <div className="checkmark">✓</div>
+                  </div>
+                )}
               </div>
             </div>
           )
@@ -369,6 +382,12 @@ function App() {
           </button>
         )}
       </div>
+
+      {matchFound.length > 0 && (
+        <div className="match-celebration">
+          <div className="match-celebration-text">🎉 Match Found! 🎉</div>
+        </div>
+      )}
 
       {celebration && (
         <div className="celebration">
